@@ -121,7 +121,3 @@ The `-o` flag writes a full JSON report with every finding, timestamps, and evid
 ## Disclaimer
 
 These tools are designed for **authorized penetration testing only**. Only use them against environments where you have explicit written authorization. Unauthorized use is illegal.
-
-## Author
-
-Russell — Thrive Offensive Security
