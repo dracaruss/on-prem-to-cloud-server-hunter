@@ -14,7 +14,7 @@ Usage:
 Requirements:
     pip3 install impacket ldap3 dnspython
 
-Author: Russell (Thrive Offensive Security)
+Author: Russell Alexander
 License: For authorized testing only.
 """
 
