@@ -1249,6 +1249,8 @@ def print_summary(results: ScanResults):
     sync_method = ""
     sso_method = ""
     boundary_host = ""
+    has_arc = False
+    has_adfs = False
     attack_paths = []
     for f in report["findings"]:
         if "MSOL" in f.get("title", ""):
@@ -1259,29 +1261,77 @@ def print_summary(results: ScanResults):
         if "AZUREADSSOACC" in f.get("title", ""):
             sso_method = "Seamless SSO"
         if "ADFS" in f.get("title", "") and "detected" in f.get("title", ""):
+            has_adfs = True
             if not sync_method:
                 sync_method = "ADFS federation"
             sso_method = "ADFS"
+        if f.get("category") == "cloud_bridge" and "himds" in f.get("title", "").lower():
+            has_arc = True
+
+    print()
+    domain = report.get("onprem_domain", "")
+
     if sync_method:
-        print()
-        domain = report.get("onprem_domain", "")
-        tenant = report.get("cloud_domain", "")
         line = f"  {domain} syncs to Entra ID via {sync_method}"
         if boundary_host:
             line += f" on {boundary_host}"
         if sso_method:
             line += f", {sso_method} enabled"
         cprint(line, Colors.WHITE)
+
         if sync_method == "Entra Connect":
             attack_paths.append("DCSync for MSOL_ account credentials")
         if sso_method == "Seamless SSO":
             attack_paths.append("DCSync for AZUREADSSOACC$ Kerberos key")
+        if has_adfs:
+            attack_paths.append("Extract ADFS token-signing cert (Golden SAML)")
         if boundary_host:
             attack_paths.append(f"Local admin on {boundary_host}")
-        if attack_paths:
-            cprint("  Attack paths:", Colors.BOLD + Colors.YELLOW)
-            for ap in attack_paths:
-                cprint(f"    > {ap}", Colors.YELLOW)
+    elif has_arc:
+        cprint(f"  {domain} has Azure Arc-enrolled servers (managed identity boundary)",
+               Colors.WHITE)
+        attack_paths.append("Local admin on Arc server, request managed identity token")
+
+    if attack_paths:
+        cprint("  Attack paths:", Colors.BOLD + Colors.YELLOW)
+        for ap in attack_paths:
+            cprint(f"    > {ap}", Colors.YELLOW)
+
+    # Recommended path
+    if attack_paths:
+        print()
+        if sso_method == "Seamless SSO":
+            cprint("  RECOMMENDED PATH:", Colors.BOLD + Colors.GREEN)
+            cprint("    AZUREADSSOACC$ Silver Ticket via roadtx",
+                   Colors.GREEN)
+            cprint("    Why: No server access needed, works with DA hash alone, "
+                   "no cracking", Colors.GREEN)
+        elif sync_method == "Entra Connect" and boundary_host:
+            cprint("  RECOMMENDED PATH:", Colors.BOLD + Colors.GREEN)
+            cprint(f"    Get on {boundary_host}, extract MSOL_ plaintext "
+                   f"with AADInternals", Colors.GREEN)
+            cprint("    Why: Direct write access to Entra tenant",
+                   Colors.GREEN)
+        elif has_adfs:
+            cprint("  RECOMMENDED PATH:", Colors.BOLD + Colors.GREEN)
+            cprint("    Extract ADFS token-signing cert, forge Golden SAML",
+                   Colors.GREEN)
+            cprint("    Why: Impersonate any federated user to cloud apps",
+                   Colors.GREEN)
+        elif has_arc:
+            cprint("  RECOMMENDED PATH:", Colors.BOLD + Colors.GREEN)
+            cprint("    Get on Arc server, request managed identity token",
+                   Colors.GREEN)
+            cprint("    Why: Only cloud boundary found, pivot via "
+                   "managed identity", Colors.GREEN)
+        cprint("  ALSO TRY:", Colors.BOLD + Colors.CYAN)
+        cprint("    Crack synced user hashes and reuse at portal.azure.com",
+               Colors.CYAN)
+        cprint("    Why: Simplest path, no tooling needed", Colors.CYAN)
+
+    if not sync_method and not has_arc:
+        cprint("  No cloud sync or bridge infrastructure identified",
+               Colors.GRAY)
 
     cprint("=" * 70, Colors.BOLD)
     print()
