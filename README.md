@@ -59,6 +59,9 @@ python3 cloud_boundary_scanner_kali.py -u 'CORP\jsmith' -p 'Password1' -dc 10.0.
 # Scan a subnet for cloud boundary hosts
 python3 cloud_boundary_scanner_kali.py -u 'jsmith@corp.local' -p 'Password1' -dc 10.0.0.1 -t 10.0.0.0/24
 
+# Scan multiple subnets
+python3 cloud_boundary_scanner_kali.py -u 'jsmith@corp.local' -p 'Password1' -dc 10.0.0.1 -t 10.0.0.0/24,10.0.1.0/24,10.0.2.0/24
+
 # Pass-the-hash authentication
 python3 cloud_boundary_scanner_kali.py -u 'CORP\jsmith' -H 'aad3b435b51404eeaad3b435b51404ee:ntlmhash' -dc 10.0.0.1
 
@@ -92,7 +95,7 @@ python3 cloud_boundary_scanner_kali.py -u 'CORP\jsmith' -p 'Password1' -dc 10.0.
 | `-H` | NTLM hash (`LM:NT` or just `NT`) |
 | `-d` | Domain (if not embedded in username) |
 | `-dc` | Domain controller IP (required) |
-| `-t` | Target IP or CIDR subnet |
+| `-t` | Target IP or CIDR subnet, comma-separated for multiple (e.g. `10.0.0.0/24,10.0.1.0/24`) |
 | `-o` | Output JSON report path |
 | `--silent` | Reduce output (suppress debug/negative results) |
 | `--debug` | No-op, kept for backward compatibility (verbose is now the default) |
@@ -121,3 +124,7 @@ The `-o` flag writes a full JSON report with every finding, timestamps, and evid
 ## Disclaimer
 
 These tools are designed for **authorized penetration testing only**. Only use them against environments where you have explicit written authorization. Unauthorized use is illegal.
+
+## Author
+
+Russell — Thrive Offensive Security
